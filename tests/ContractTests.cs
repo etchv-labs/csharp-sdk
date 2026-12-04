@@ -20,14 +20,12 @@ public sealed class ContractTests
             var result = f.GetProperty("media").GetString() switch
             {
                 "documents" => await c.EmbedDocumentAsync(bytes, data, options),
-                "videos" => await c.EmbedVideoAsync(bytes, data, options),
                 _ => await c.EmbedImageAsync(bytes, data, options)
             };
             Check(result.Bytes.SequenceEqual(bytes) && result.ContentType == f.GetProperty("mime").GetString() && result.Filename == "protected." + ext);
             var detection = f.GetProperty("media").GetString() switch
             {
                 "documents" => await c.DetectDocumentAsync(bytes, options),
-                "videos" => await c.DetectVideoAsync(bytes, options),
                 _ => await c.DetectImageAsync(bytes, options)
             };
             Check(detection.Watermarked && detection.Units.Count == 2);
@@ -40,7 +38,7 @@ public sealed class ContractTests
         Check(legacy with { Part = "word/document.xml" } != legacy);
         foreach (var scenario in new[] { "retry", "embed-job", "detect-job", "failed", "redirect", "invalid", "bad-job", "bad-id", "bad-detection", "bad-units", "deadline" })
         {
-            var ext = scenario switch { "embed-job" => "pdf", "detect-job" => "mp4", _ => "png" };
+            var ext = scenario == "embed-job" ? "pdf" : "png";
             var bytes = Convert.FromBase64String(formats.First(f => f.GetProperty("extension").GetString() == ext).GetProperty("base64").GetString()!);
             using var c = new EtchvClient("test-key", $"{baseUrl}/{scenario}/{ext}", TimeSpan.FromMilliseconds(scenario == "deadline" ? 80 : 10000));
             var options = new RequestOptions("input." + ext, "stable-key");
@@ -50,7 +48,7 @@ public sealed class ContractTests
                 switch (scenario)
                 {
                     case "embed-job": await c.EmbedDocumentAsync(bytes, data, options); break;
-                    case "detect-job": await c.DetectVideoAsync(bytes, options); break;
+                    case "detect-job": await c.GetDetectionResultAsync("req_" + new string('b', 64)); break;
                     case "bad-detection": case "bad-units": await c.DetectImageAsync(bytes, options); break;
                     default: await c.EmbedImageAsync(bytes, data, options); break;
                 }

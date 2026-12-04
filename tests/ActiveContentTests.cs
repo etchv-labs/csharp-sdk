@@ -51,7 +51,7 @@ public sealed class ActiveContentTests
         using var client = new EtchvClient("test-key", Base, httpClient: new HttpClient(handler));
         var remove = new RequestOptions { ActiveContent = ActiveContent.RemoveAutoRun };
         await Assert.ThrowsAsync<ArgumentException>(() => client.EmbedImageAsync(Pdf, Data, remove));
-        await Assert.ThrowsAsync<ArgumentException>(() => client.SubmitEmbedAsync("videos", Pdf, Data, remove));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.SubmitEmbedAsync("images", Pdf, Data, remove));
         await Assert.ThrowsAsync<ArgumentException>(() => client.DetectDocumentAsync(Pdf, remove));
         await Assert.ThrowsAsync<ArgumentException>(() => client.EmbedDocumentAsync(Pdf, Data, new RequestOptions { ActiveContent = (ActiveContent)7 }));
         await Assert.ThrowsAsync<ArgumentException>(() => client.SubmitBatchZipAsync(Pdf, [new BatchZipItem("a.pdf", Data)],

@@ -78,17 +78,16 @@ public sealed class AcceleratorTests
         var embed = await client.SubmitEmbedAsync("images", Png, Data, options with { StorageDestinationId = destination }, webhook);
         Assert.Equal(Accelerator.Gpu, embed.AcceleratorRequested);
         Assert.Null(embed.Accelerator);
-        await client.SubmitDetectionAsync("videos", Png, options, webhook);
+        await client.SubmitDetectionAsync("documents", Png, options, webhook);
         var job = await client.GetJobAsync(Job);
         Assert.Equal(Accelerator.Cpu, job.Accelerator);
         Assert.Equal(Accelerator.Gpu, (await client.GetDetectionResultAsync(Job)).Accelerator);
-        var video = await client.DetectVideoAsync(Png, options);
-        Assert.Equal(Accelerator.Cpu, video.Accelerator);
+        Assert.Equal(Accelerator.Cpu, (await client.GetDetectionResultAsync(Job)).Accelerator);
         Assert.Equal($"?webhook_id={webhook}&storage_destination_id={destination}&accelerator=gpu", handler.Requests[0].Query);
-        Assert.Equal("/watermarks/videos/detect/async", handler.Requests[1].AbsolutePath);
+        Assert.Equal("/watermarks/documents/detect/async", handler.Requests[1].AbsolutePath);
         Assert.Equal($"?webhook_id={webhook}&accelerator=gpu", handler.Requests[1].Query);
-        Assert.Equal("?accelerator=gpu", handler.Requests[4].Query);
-        // The durable video detection polls the detection job's result path, without the submission query.
+        // A result still processing is polled at the same path.
+        Assert.Equal($"/watermarks/detection-jobs/{Job}/result", handler.Requests[4].AbsolutePath);
         Assert.Equal($"/watermarks/detection-jobs/{Job}/result", handler.Requests[5].AbsolutePath);
         Assert.Equal("", handler.Requests[5].Query);
     }

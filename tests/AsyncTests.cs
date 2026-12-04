@@ -11,7 +11,7 @@ public sealed class AsyncTests {
         using var listener = new HttpListener(); var url = $"http://127.0.0.1:{number}"; listener.Prefixes.Add(url + "/"); listener.Start();
         var webhook = "wh_" + new string('a', 32);
         var server = Task.Run(async () => {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 4; i++) {
                 var context = await listener.GetContextAsync().WaitAsync(TimeSpan.FromSeconds(5));
                 if (!context.Request.Url!.AbsolutePath.Contains("/detect/")) {
                     Assert.Equal("dst_" + new string('c',32), context.Request.QueryString["storage_destination_id"]);
@@ -29,7 +29,7 @@ public sealed class AsyncTests {
             }
         });
         using var client = new EtchvClient("test-key", url, TimeSpan.FromSeconds(2));
-        foreach (var media in new[] { "images", "documents", "videos" }) {
+        foreach (var media in new[] { "images", "documents" }) {
             var opts = new RequestOptions(IdempotencyKey: "stable_test_key");
             var embed = await client.SubmitEmbedAsync(media, [1,2,3], new Dictionary<string, object?> { ["asset"] = "test" }, opts with { StorageDestinationId = "dst_" + new string('c',32), StorageKey = "a b/#file.pdf" }, webhook);
             Assert.Equal("queued", embed.Status); Assert.Equal(webhook, embed.WebhookId); Assert.False(embed.IsTerminal);

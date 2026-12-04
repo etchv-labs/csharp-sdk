@@ -8,7 +8,7 @@ public sealed class BatchItem
 {
     /// <summary>A file held in memory.</summary>
     /// <param name="filename">The file's name (1–255 characters); its extension sets the media type.</param>
-    /// <param name="file">File bytes (images and PDFs up to 50 MB; DOCX, PPTX and videos up to 20 MB).</param>
+    /// <param name="file">File bytes (images and PDFs up to 50 MB; DOCX and PPTX up to 20 MB).</param>
     /// <param name="data">Non-empty JSON object of forensic data for this file.</param>
     public BatchItem(string filename, byte[] file, IReadOnlyDictionary<string, object?> data)
     {

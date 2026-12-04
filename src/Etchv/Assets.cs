@@ -5,7 +5,7 @@ namespace Etchv;
 /// <param name="Id">Asset ID (<c>ast_…</c>).</param>
 /// <param name="Name">Display name.</param>
 /// <param name="Kind"><c>source</c> or <c>watermarked</c>.</param>
-/// <param name="MediaType"><c>image</c>, <c>document</c> or <c>video</c>.</param>
+/// <param name="MediaType"><c>image</c> or <c>document</c>.</param>
 /// <param name="Format">File format, such as <c>PNG</c>.</param>
 /// <param name="ContentType">MIME type.</param>
 /// <param name="SizeBytes">File size in bytes.</param>
@@ -41,7 +41,7 @@ public sealed record AssetPage(IReadOnlyList<AssetRecord> Items, string? NextCur
 /// <param name="Limit">Page size, 1–100.</param>
 /// <param name="Cursor">Cursor from a previous page.</param>
 /// <param name="Kind"><c>source</c> or <c>watermarked</c>.</param>
-/// <param name="MediaType"><c>image</c>, <c>document</c> or <c>video</c>.</param>
+/// <param name="MediaType"><c>image</c> or <c>document</c>.</param>
 /// <param name="WatermarkId">64-character hexadecimal watermark ID.</param>
 public sealed record AssetListOptions(int Limit = 25, string? Cursor = null, string? Kind = null, string? MediaType = null, string? WatermarkId = null);
 

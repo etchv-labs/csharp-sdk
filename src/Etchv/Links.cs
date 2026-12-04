@@ -11,7 +11,7 @@ public enum LinkPrepare
 {
     /// <summary>When each recipient first opens the link (the API default for images, DOCX, PPTX and short PDFs).</summary>
     OnOpen,
-    /// <summary>All at once when the link is created (the API default for video and PDFs over 5 pages).</summary>
+    /// <summary>All at once when the link is created (the API default for PDFs over 5 pages).</summary>
     OnCreate,
 }
 
@@ -59,7 +59,7 @@ public sealed record LinkRecipient(string Email, string Status, string? OpenedAt
 /// <param name="Url">What you send to your recipients.</param>
 /// <param name="Name">Shown to recipients.</param>
 /// <param name="AssetId">The source asset.</param>
-/// <param name="MediaType"><c>image</c>, <c>document</c> or <c>video</c>.</param>
+/// <param name="MediaType"><c>image</c> or <c>document</c>.</param>
 /// <param name="Status">
 /// <c>active</c>, <c>revoked</c>, <c>expired</c> or <c>unavailable</c> (the source file was deleted or expired, so no new copies are made).
 /// </param>
@@ -92,7 +92,7 @@ public sealed record LinkPage(IReadOnlyList<Link> Data, string? NextCursor);
 
 /// <summary>What a link's copies would cost, from <see cref="EtchvClient.EstimateLinkAsync"/>.</summary>
 /// <param name="AssetId">The source asset.</param>
-/// <param name="MediaType"><c>image</c>, <c>document</c> or <c>video</c>.</param>
+/// <param name="MediaType"><c>image</c> or <c>document</c>.</param>
 /// <param name="Prepare">When copies would be made, or null when not reported.</param>
 /// <param name="CreditsPerCopy">Credits each copy costs.</param>
 /// <param name="EstimatedCredits">For a recipient list, every copy's credits; null for allowed domains.</param>

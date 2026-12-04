@@ -46,7 +46,7 @@ internal sealed class FixtureServer : IDisposable
                 Assert.True(text.Contains($"filename=\"input.{ext}\"") || text.Contains($"filename=input.{ext}"));
                 Assert.Equal($"watermarks/{f.GetProperty("media").GetString()}{(detection ? "/detect" : "")}", route);
                 if (!detection) Assert.Contains("{\"asset\":\"example\"}", text);
-                if (!detection || f.GetProperty("media").GetString() == "videos")
+                if (!detection)
                 {
                     var key = request.Headers["Idempotency-Key"]; Assert.False(string.IsNullOrEmpty(key)); string k = scenario + ext + route;
                     if (keys.TryGetValue(k, out var previous)) Assert.Equal(previous, key); else keys[k] = key;
@@ -63,7 +63,7 @@ internal sealed class FixtureServer : IDisposable
                 case "invalid": status = 422; json = new JsonObject { ["detail"] = "unsupported profile" }; break;
                 case "bad-job": status = 202; json = new JsonObject { ["request_id"] = "../../forbidden" }; break;
                 default:
-                    if ((scenario is "embed-job" or "detect-job" or "deadline") && (method == "POST" || scenario == "deadline"))
+                    if ((scenario is "embed-job" or "detect-job" or "deadline") && (method == "POST" || scenario == "deadline" || scenario == "detect-job" && counts[countKey] == 1))
                     {
                         status = 202; response.Headers["Retry-After"] = "0.01"; response.Headers["Location"] = "https://untrusted.example/steal";
                         json = new JsonObject { ["request_id"] = job, ["result_url"] = "https://untrusted.example/steal" };
@@ -86,7 +86,7 @@ internal sealed class FixtureServer : IDisposable
     {
         foreach (var f in formats) Assert.Equal(2, counts[$"formats/{f.GetProperty("extension").GetString()}/POST"]);
         Assert.Equal(2, counts["retry/png/POST"]); Assert.Equal(1, counts["failed/png/POST"]);
-        Assert.True(counts["embed-job/pdf/GET"] >= 1 && counts["detect-job/mp4/GET"] >= 1);
+        Assert.True(counts["embed-job/pdf/GET"] >= 1 && counts["detect-job/png/GET"] >= 2);
     }
     public void Dispose() { stop.Cancel(); listener.Stop(); worker.GetAwaiter().GetResult(); listener.Close(); stop.Dispose(); }
 }

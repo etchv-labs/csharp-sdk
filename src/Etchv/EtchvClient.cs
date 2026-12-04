@@ -215,7 +215,7 @@ public sealed record ApiKeyInfo(string OrganizationId, string KeyId, IReadOnlyLi
 
 /// <summary>An upload session: one file uploaded to a signed URL, used once by an embed or detect request.</summary>
 /// <param name="UploadId">Session ID (<c>upl_…</c>); send it as the <c>upload_id</c> form field instead of the file.</param>
-/// <param name="Kind"><c>image</c>, <c>document</c>, <c>video</c> or <c>detect</c>.</param>
+/// <param name="Kind"><c>image</c>, <c>document</c> or <c>detect</c>.</param>
 /// <param name="Filename">File name recorded for the upload.</param>
 /// <param name="Size">File size in bytes.</param>
 /// <param name="Status"><c>received</c> once uploaded.</param>
@@ -230,16 +230,16 @@ public sealed record UploadSession(string UploadId, string Kind, string Filename
 public sealed partial class EtchvClient : IDisposable
 {
     /// <summary>SDK version.</summary>
-    public const string Version = "1.7.0";
+    public const string Version = "2.0.0";
     /// <summary>User-Agent sent with every request.</summary>
     public const string UserAgent = "etchv-csharp/" + Version;
     /// <summary>
-    /// Maximum file size to watermark (50 MB) for images and PDFs. The API rejects DOCX, PPTX and videos over 20 MB with
+    /// Maximum file size to watermark (50 MB) for images and PDFs. The API rejects DOCX and PPTX files over 20 MB with
     /// status 413. A PDF has 1 to 2,000 pages, and its watermarked copy must fit in 95 MB with 48 KB per page, so a
     /// 2,000-page PDF can be up to about 1 MB.
     /// </summary>
     public const int MaxFileSize = 50 * 1024 * 1024;
-    /// <summary>Maximum file size to detect (192 MB): files Etchv delivered. PDFs stop at 95 MB; DOCX, PPTX and videos at 100 MB.</summary>
+    /// <summary>Maximum file size to detect (192 MB): files Etchv delivered. PDFs stop at 95 MB; DOCX and PPTX at 100 MB.</summary>
     public const int MaxDetectionFileSize = 192 * 1024 * 1024;
     /// <summary>Default <see cref="LargeFileThreshold"/> (40 MB).</summary>
     public const int DefaultLargeFileThreshold = 40 * 1024 * 1024;
@@ -326,8 +326,8 @@ public sealed partial class EtchvClient : IDisposable
     public Task<ApiKeyInfo> GetApiKeyInfoAsync(CancellationToken cancellationToken = default) => JsonAsync<ApiKeyInfo>(HttpMethod.Get, "auth/api-key", null, cancellationToken);
 
     /// <summary>Submits a background embedding job and returns its receipt without waiting (<c>POST /watermarks/{media}/async</c>).</summary>
-    /// <param name="media"><c>images</c>, <c>documents</c> or <c>videos</c>.</param>
-    /// <param name="file">File bytes (1 byte to 50 MB for images and PDFs; DOCX, PPTX and videos up to 20 MB).</param>
+    /// <param name="media"><c>images</c> or <c>documents</c>.</param>
+    /// <param name="file">File bytes (1 byte to 50 MB for images and PDFs; DOCX and PPTX up to 20 MB).</param>
     /// <param name="data">Non-empty JSON object of forensic data; its SHA-256 digest is embedded.</param>
     /// <param name="options">Filename, idempotency key, optional storage destination, optional <see cref="RequestOptions.Accelerator"/> and, for documents, optional <see cref="RequestOptions.ActiveContent"/>.</param>
     /// <param name="webhookId">Optional enabled webhook endpoint (<c>wh_…</c>) to notify on completion.</param>
@@ -340,8 +340,8 @@ public sealed partial class EtchvClient : IDisposable
     }
 
     /// <summary>Submits a background detection job and returns its receipt without waiting (<c>POST /watermarks/{media}/detect/async</c>).</summary>
-    /// <param name="media"><c>images</c>, <c>documents</c> or <c>videos</c>.</param>
-    /// <param name="file">Delivered file bytes (images up to 192 MB, PDFs up to 95 MB; DOCX, PPTX and videos up to 100 MB).</param>
+    /// <param name="media"><c>images</c> or <c>documents</c>.</param>
+    /// <param name="file">Delivered file bytes (images up to 192 MB, PDFs up to 95 MB; DOCX and PPTX up to 100 MB).</param>
     /// <param name="options">Filename, idempotency key and optional <see cref="RequestOptions.Accelerator"/>. Storage options do not apply to detection.</param>
     /// <param name="webhookId">Optional enabled webhook endpoint (<c>wh_…</c>) to notify on completion.</param>
     /// <param name="cancellationToken">Cancels the request; server work continues.</param>
@@ -350,7 +350,7 @@ public sealed partial class EtchvClient : IDisposable
 
     private async Task<JobReceipt> SubmitAsync(string media, byte[] file, string? data, RequestOptions? options, string? webhookId, CancellationToken ct)
     {
-        if (media is not ("images" or "documents" or "videos")) throw new ArgumentException("media must be images, documents or videos", nameof(media));
+        if (media is not ("images" or "documents")) throw new ArgumentException("media must be images or documents", nameof(media));
         if (webhookId is not null) Check(webhookId, "wh_[a-f0-9]{32}", "webhook ID");
         options = Prepare(media, file, options, true, detect: data is null);
         var r = await RequestAsync($"watermarks/{media}" + (data is null ? "/detect" : "") + "/async" + (webhookId is null ? "" : "?webhook_id=" + webhookId), file, data, options, true, data is null, ct).ConfigureAwait(false);
@@ -362,7 +362,7 @@ public sealed partial class EtchvClient : IDisposable
     /// Pass its <see cref="UploadSession.UploadId"/> as the <c>upload_id</c> form field instead of the file. Embed, detect and
     /// submit methods do this automatically above <see cref="LargeFileThreshold"/>.
     /// </summary>
-    /// <param name="kind"><c>image</c>, <c>document</c>, <c>video</c> or <c>detect</c>.</param>
+    /// <param name="kind"><c>image</c>, <c>document</c> or <c>detect</c>.</param>
     /// <param name="file">File bytes.</param>
     /// <param name="filename">Original file name.</param>
     /// <param name="cancellationToken">Cancels the upload.</param>
@@ -377,7 +377,7 @@ public sealed partial class EtchvClient : IDisposable
     /// </summary>
     private async Task<UploadSession> UploadAsync(string kind, byte[] file, string filename, CancellationToken caller)
     {
-        if (kind is not ("image" or "document" or "video" or "detect")) throw new ArgumentException("kind must be image, document, video or detect", nameof(kind));
+        if (kind is not ("image" or "document" or "detect")) throw new ArgumentException("kind must be image, document or detect", nameof(kind));
         if (file is null || file.Length == 0) throw new ArgumentException("file must contain at least 1 byte", nameof(file));
         Reply created;
         var body = new StringContent(Body(new { Kind = kind, Filename = filename, Size = file.Length }), Encoding.UTF8, "application/json");
@@ -516,13 +516,6 @@ public sealed partial class EtchvClient : IDisposable
     /// <param name="cancellationToken">Cancels waiting; server work continues.</param>
     /// <returns>The verified watermarked file.</returns>
     public Task<EmbedResult> EmbedDocumentAsync(byte[] file, IReadOnlyDictionary<string, object?> data, RequestOptions? options = null, CancellationToken cancellationToken = default) => EmbedAsync("documents", file, data, options, cancellationToken);
-    /// <summary>Watermarks a video and waits for the verified result, polling if processing continues.</summary>
-    /// <param name="file">MP4, MOV, WebM, Matroska, MPEG or AVI bytes (1 byte to 20 MB).</param>
-    /// <param name="data">Non-empty JSON object of forensic data.</param>
-    /// <param name="options">Filename, idempotency key, optional storage destination and optional <see cref="RequestOptions.Accelerator"/>.</param>
-    /// <param name="cancellationToken">Cancels waiting; server work continues.</param>
-    /// <returns>The verified watermarked file.</returns>
-    public Task<EmbedResult> EmbedVideoAsync(byte[] file, IReadOnlyDictionary<string, object?> data, RequestOptions? options = null, CancellationToken cancellationToken = default) => EmbedAsync("videos", file, data, options, cancellationToken);
     /// <summary>
     /// Detects a watermark in an image synchronously. A dropped connection is retried with the same idempotency key
     /// (generated when omitted) until the client timeout, and so is a retry the API reports as still running (HTTP 409
@@ -545,12 +538,6 @@ public sealed partial class EtchvClient : IDisposable
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The detection result.</returns>
     public Task<DetectionResult> DetectDocumentAsync(byte[] file, RequestOptions? options = null, CancellationToken cancellationToken = default) => DetectAsync("documents", file, options, cancellationToken);
-    /// <summary>Detects watermarks in a video, frame by frame, waiting for the durable job to finish.</summary>
-    /// <param name="file">Delivered MP4, MOV, WebM, Matroska, MPEG or AVI bytes (1 byte to 100 MB).</param>
-    /// <param name="options">Filename, optional idempotency key and optional <see cref="RequestOptions.Accelerator"/>.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The detection result.</returns>
-    public Task<DetectionResult> DetectVideoAsync(byte[] file, RequestOptions? options = null, CancellationToken cancellationToken = default) => DetectAsync("videos", file, options, cancellationToken);
 
     /// <summary>Retrieves a saved embedding result (<c>GET /watermarks/jobs/{id}/result</c>), polling while the job is still processing (HTTP 202).</summary>
     /// <param name="requestId">Job ID (<c>req_…</c>).</param>
@@ -583,16 +570,15 @@ public sealed partial class EtchvClient : IDisposable
 
     private async Task<DetectionResult> DetectAsync(string media, byte[] file, RequestOptions? options, CancellationToken ct)
     {
-        if (media != "videos" && file is { Length: > MaxSyncDetectionFileSize })
+        if (file is { Length: > MaxSyncDetectionFileSize })
         {
             // Synchronous image and PDF detection stops at 95 MB; larger delivered files run as a job, which keeps its result.
             var receipt = await SubmitDetectionAsync(media, file, options is null ? null : options with { KeepResult = null }, null, ct).ConfigureAwait(false);
             return await GetDetectionResultAsync(receipt.RequestId, ct).ConfigureAwait(false);
         }
-        // Videos run as a durable job; images and documents answer in the request, and the API replays that answer for the same key.
-        bool durable = media == "videos";
+        // Images and documents answer in the request, and the API replays that answer for the same key.
         options = Prepare(media, file, options, true, detect: true);
-        return Detection(await RequestAsync($"watermarks/{media}/detect", file, null, options, durable, durable, ct, resend: !durable).ConfigureAwait(false));
+        return Detection(await RequestAsync($"watermarks/{media}/detect", file, null, options, false, false, ct, resend: true).ConfigureAwait(false));
     }
 
     private static RequestOptions Prepare(string media, byte[] file, RequestOptions? options, bool durable, bool detect = false)
@@ -602,7 +588,7 @@ public sealed partial class EtchvClient : IDisposable
         options ??= new();
         return options with
         {
-            Filename = options.Filename ?? (media switch { "documents" => "document.pdf", "videos" => "video.mp4", _ => "image.png" }),
+            Filename = options.Filename ?? (media == "documents" ? "document.pdf" : "image.png"),
             IdempotencyKey = durable && string.IsNullOrEmpty(options.IdempotencyKey) ? Guid.NewGuid().ToString() : options.IdempotencyKey
         };
     }
@@ -714,7 +700,7 @@ public sealed partial class EtchvClient : IDisposable
             // sends the same upload_id.
             var route = path.Split('?')[0];
             kind = route.Contains("/detect", StringComparison.Ordinal) ? "detect"
-                : route.Split('/')[1] switch { "documents" => "document", "videos" => "video", _ => "image" };
+                : route.Split('/')[1] == "documents" ? "document" : "image";
             uploadId = await Upload(file).ConfigureAwait(false);
         }
         // The deadline starts with the first request, after the first upload, and also bounds a resend after a re-upload.
@@ -869,13 +855,6 @@ public sealed partial class EtchvClient : IDisposable
             "image/vnd.adobe.photoshop" when Starts([56, 66, 80, 83, 0, 1]) => "psd",
             "image/vnd.adobe.photoshop" when Starts([56, 66, 80, 83, 0, 2]) => "psb",
             "application/pdf" when Text("%PDF-") => "pdf",
-            "video/mp4" when Text("ftyp", 4) => "mp4",
-            "video/quicktime" when Text("ftyp", 4) => "mov",
-            "video/webm" when Starts([0x1a, 0x45, 0xdf, 0xa3]) => "webm",
-            "video/x-matroska" when Starts([0x1a, 0x45, 0xdf, 0xa3]) => "mkv",
-            "video/mpeg" when Starts([0, 0, 1, 0xba]) => "mpg",
-            "video/mp2t" when b.Length > 376 && b[0] == 0x47 && b[188] == 0x47 && b[376] == 0x47 => "ts",
-            "video/x-msvideo" when Text("RIFF") && Text("AVI ", 8) => "avi",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document" when Starts([80, 75, 3, 4]) => "docx",
             "application/vnd.openxmlformats-officedocument.presentationml.presentation" when Starts([80, 75, 3, 4]) => "pptx",
             _ => null

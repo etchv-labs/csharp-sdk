@@ -1,12 +1,12 @@
 # Etchv C# SDK
 
-Server-side .NET client for [Etchv](https://etchv.com): embed and detect invisible forensic watermarks in images, PDFs and videos.
+Server-side .NET client for [Etchv](https://etchv.com): embed and detect invisible forensic watermarks in images, PDFs and documents.
 
 ## Install
 
 ```sh
 # From your project folder: clone next to it, not inside it
-git clone --branch v1.7.0 https://github.com/etchv-labs/csharp-sdk.git ../etchv-csharp-sdk
+git clone --branch v2.0.0 https://github.com/etchv-labs/csharp-sdk.git ../etchv-csharp-sdk
 dotnet add reference ../etchv-csharp-sdk/src/Etchv/Etchv.csproj
 ```
 
@@ -49,10 +49,10 @@ Detection uses `SubmitDetectionAsync`, `GetJobAsync(id, detect: true)` and `GetD
 
 ## Limits and large files
 
-Image and PDF uploads are limited to 50 MB; DOCX, PPTX and video uploads to 20 MB. A PDF has 1 to 2,000
+Image and PDF uploads are limited to 50 MB; DOCX and PPTX uploads to 20 MB. A PDF has 1 to 2,000
 pages, and its watermarked copy must fit in 95 MB with 48 KB per page, so a 2,000-page PDF can be up to about
-1 MB. Detection takes the files Etchv delivered: up to 192 MB for images, 95 MB for PDFs and 100 MB for DOCX,
-PPTX and video.
+1 MB. Detection takes the files Etchv delivered: up to 192 MB for images, 95 MB for PDFs and 100 MB for DOCX
+and PPTX.
 
 Files over 40 MB are uploaded once to a signed URL and then referenced by ID, so the request never
 carries the file. This is automatic in every embed, detect and submit method; retries reuse the same
@@ -169,8 +169,8 @@ var result = await client.EmbedDocumentAsync(await File.ReadAllBytesAsync("contr
 Business and Enterprise plans can request GPU processing for any embed, detect or job submission. Other plans get HTTP 403.
 
 ```csharp
-var result = await client.EmbedVideoAsync(videoBytes, data,
-    new RequestOptions(Filename: "clip.mp4", Accelerator: Accelerator.Gpu));
+var result = await client.EmbedDocumentAsync(pdfBytes, data,
+    new RequestOptions(Filename: "report.pdf", Accelerator: Accelerator.Gpu));
 Console.WriteLine(result.Accelerator); // Gpu, or Cpu if no GPU was ready
 ```
 
@@ -180,12 +180,12 @@ include `AcceleratorRequested` and `Accelerator`. Omit the option for CPU (the d
 
 ## Retries
 
-Durable operations (embedding, video detection, job results) retry network errors and HTTP 429, 502, 503 and 504
+Durable operations (embedding, job results) retry network errors and HTTP 429, 502, 503 and 504
 with the same idempotency key, waiting for `Retry-After` (up to 5 seconds per wait) when the API sends it, until the
 client timeout. Batch calls and `CreateLinkAsync` do the same, except that creating a batch does not retry HTTP 503
 (batch uploads unavailable; send a zip instead).
 
-These calls also retry a dropped connection within the client timeout: embedding, `DetectVideoAsync`,
+These calls also retry a dropped connection within the client timeout: embedding,
 `SubmitEmbedAsync`, `SubmitDetectionAsync`, `GetEmbedResultAsync`, `GetDetectionResultAsync`, `SubmitBatchAsync`,
 `SubmitBatchZipAsync`, `GetBatchAsync`, `WaitForBatchAsync`, `IterBatchResultsAsync`, `CancelBatchAsync`,
 `ListBatchesAsync`, `CreateLinkAsync`, `DetectImageAsync`, `DetectDocumentAsync`, `DownloadAssetAsync`,
